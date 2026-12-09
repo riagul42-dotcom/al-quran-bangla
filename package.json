@@ -1,0 +1,9 @@
+{
+  "name": "al-quran-bangla",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "web:dev": "serve apps/web -l tcp://127.0.0.1:3000",
+    "validate:data": "node scripts/validate-quran-data.mjs"
+  }
+}

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>আল কুরআন বাংলা</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="top-menu" id="top-menu"></header>
+
+    <section class="view" id="view-home">
+      <div class="home-layout">
+        <div class="home-main">
+          <div class="home-heading">
+            <div>
+              <p class="eyebrow" data-i18n="appName">আল কুরআন বাংলা</p>
+              <h1 data-i18n="homeTitle">পবিত্র কুরআন</h1>
+              <p data-i18n="homeSubtitle">১১৪ সূরা · ৩০ পারা · ৬,২৩৬ আয়াত</p>
+            </div>
+            <div class="home-actions">
+              <button type="button" class="icon-button" id="font-down" aria-label="Decrease font size">A-</button>
+              <button type="button" class="icon-button" id="font-up" aria-label="Increase font size">A+</button>
+            </div>
+          </div>
+          <div class="surah-list" id="surah-list"></div>
+        </div>
+        <aside class="para-nav" id="para-nav" aria-label="Para navigation"></aside>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-reading">
+      <div class="reading-shell">
+        <div class="reading-top">
+          <button type="button" class="back-button" data-view="home">← <span data-i18n="back">ফিরে যান</span></button>
+          <div class="reading-title" id="reading-title"></div>
+          <div class="reading-actions" id="reading-actions"></div>
+        </div>
+        <div class="audio-status-bar"><span id="audio-status"></span><small data-i18n="audioSource">Islamic Network CDN · Alafasy 128kbps</small></div>
+        <div class="ayah-list" id="ayah-list"></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-search">
+      <div class="page-card">
+        <h2 data-i18n="searchTitle">খুঁজুন</h2>
+        <input id="global-search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="সূরা বা আয়াত খুঁজুন">
+        <div id="search-results" class="result-list"></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-audio">
+      <div class="page-card">
+        <h2 data-i18n="audioTitle">অডিও</h2>
+        <p data-i18n="audioDesc">প্রতিটি আয়াতের আলাদা audio, Play/Pause/Next/Previous, Repeat Ayah ও Repeat Surah।</p>
+        <div class="audio-now" id="audio-now"></div>
+        <div class="audio-controls large" id="audio-controls"></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-settings">
+      <div class="page-card">
+        <h2 data-i18n="settingsTitle">সেটিংস</h2>
+        <label class="setting-row"><span data-i18n="languageLabel">ভাষা</span><select id="language-select"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
+        <label class="setting-row"><span data-i18n="themeLabel">Theme</span><button type="button" class="ghost-button" id="theme-toggle">Dark Mode</button></label>
+        <label class="setting-row"><span data-i18n="fontLabel">Font size</span><button type="button" class="ghost-button" id="font-reset">Reset</button></label>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-bookmark">
+      <div class="page-card"><h2 data-i18n="bookmarkTitle">বুকমার্ক</h2><div id="bookmark-list" class="result-list"></div></div>
+    </section>
+
+    <section class="view hidden" id="view-para">
+      <div class="page-card"><h2 data-i18n="paraTitle">আল কুরআন ৩০ পারা</h2><p class="para-note" data-i18n="paraArabicNote">কুরআন লেখা (আরবি)</p><div id="para-selector" class="para-selector"></div><div id="para-content" class="para-reader"></div></div>
+    </section>
+
+    <section class="view hidden" id="view-favorites">
+      <div class="page-card"><h2 data-i18n="favoritesTitle">পছন্দের আয়াত</h2><div id="favorites-list" class="result-list"></div></div>
+    </section>
+
+    <section class="view hidden" id="view-downloads">
+      <div class="page-card"><h2 data-i18n="downloadsTitle">ডাউনলোড</h2><p data-i18n="downloadsDesc">Surah অনুযায়ী Quran data download করুন।</p><div id="download-list" class="result-list"></div></div>
+    </section>
+
+    <nav class="bottom-nav" id="bottom-nav"></nav>
+  </main>
+  <script src="quran-data.js"></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

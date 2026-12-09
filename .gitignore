@@ -1,0 +1,7 @@
+build/
+.dart_tool/
+.gradle/
+**/android/local.properties
+**/android/key.properties
+*.apk
+node_modules/
