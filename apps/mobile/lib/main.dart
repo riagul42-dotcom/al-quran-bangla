@@ -76,13 +76,6 @@ class _QuranWebViewState extends State<QuranWebView> {
     return Stack(
       children: [
         WebViewWidget(controller: _controller),
-        if (_loading)
-          const Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: LinearProgressIndicator(),
-          ),
         Positioned(
           left: 8,
           right: 8,
