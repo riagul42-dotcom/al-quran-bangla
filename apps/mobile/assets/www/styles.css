@@ -233,3 +233,13 @@ button, input, select { font:inherit; color:inherit; }
 .player-counter { margin-left:auto; font-weight:800; color:var(--muted); font-size:.85rem; }
 .font-controls { display:flex; gap:6px; }
 .setting-row input[type='checkbox'] { width:20px; height:20px; }
+
+/* Admin panel */
+.admin-cols { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; font-weight:600; font-size:.85rem; color:var(--muted); margin:4px 0 8px; }
+.admin-row { display:grid; grid-template-columns:minmax(120px,1fr) 1fr 1fr; gap:8px; align-items:center; margin:6px 0; }
+.admin-key { font-size:.75rem; color:var(--muted); word-break:break-all; }
+.admin-row input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); font-size:.9rem; }
+.admin-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:16px; }
+.admin-import { cursor:pointer; }
+#admin-status { font-size:.85rem; color:var(--green); }
+#admin-form h3 { margin:20px 0 6px; }

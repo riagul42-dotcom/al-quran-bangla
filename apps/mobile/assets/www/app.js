@@ -19,7 +19,8 @@ const translations = {
     audioReady: 'অডিও প্রস্তুত · Alafasy 128kbps', playing: 'চালছে…', paused: 'বিরতিতে', audioError: 'Audio পাওয়া যায়নি। Connection বা reciter source check করুন।',
     lastReadBadge: 'শেষ পড়া', favoriteSurah: 'পছন্দের সূরা', bookmarkAyah: 'বুকমার্ক', favoriteAyah: 'পছন্দের আয়াত', open: 'খুলুন', remove: 'মুছুন',
     noBookmarks: 'কোনো bookmark নেই।', noFavorites: 'কোনো favorite নেই।', noResults: 'কোনো ফলাফল পাওয়া যায়নি।', favoriteSurahs: 'পছন্দের সূরা', favoriteAyahsList: 'পছন্দের আয়াত', bookmarkedAyahs: 'বুকমার্ক করা আয়াত',
-    ayah: 'আয়াত', surah: 'সূরা', paraRange: 'পারা', download: 'Download'
+    ayah: 'আয়াত', surah: 'সূরা', paraRange: 'পারা', download: 'Download',
+    adminPanel: 'এডমিন প্যানেল', adminTitle: 'এডমিন প্যানেল', adminDesc: 'App-এর সব text, menu label customize করুন। Changes শুধু এই device-এ save হয়।', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save করুন', resetAdmin: 'Default-এ ফিরান', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Save হয়েছে ✓', adminReset: 'Reset হয়েছে'
   },
   en: {
     documentTitle: 'Al Quran Bangla', appName: 'Al Quran Bangla', homeTitle: 'The Holy Quran', homeSubtitle: '114 Surahs · 30 Paras · 6,236 Ayahs',
@@ -34,7 +35,8 @@ const translations = {
     audioReady: 'Audio ready · Alafasy 128kbps', playing: 'Playing…', paused: 'Paused', audioError: 'Audio unavailable. Check connection or reciter source.',
     lastReadBadge: 'Last read', favoriteSurah: 'Favorite surah', bookmarkAyah: 'Bookmark', favoriteAyah: 'Favorite ayah', open: 'Open', remove: 'Remove',
     noBookmarks: 'No bookmarks yet.', noFavorites: 'No favorites yet.', noResults: 'No results found.', favoriteSurahs: 'Favorite surahs', favoriteAyahsList: 'Favorite ayahs', bookmarkedAyahs: 'Bookmarked ayahs',
-    ayah: 'Ayah', surah: 'Surah', paraRange: 'Para', download: 'Download'
+    ayah: 'Ayah', surah: 'Surah', paraRange: 'Para', download: 'Download',
+    adminPanel: 'Admin Panel', adminTitle: 'Admin Panel', adminDesc: 'Customize all app texts and menu labels. Changes are saved on this device only.', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save', resetAdmin: 'Reset to default', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Saved ✓', adminReset: 'Reset done'
   }
 };
 
@@ -135,6 +137,34 @@ const bottomItems = [
   { id: 'downloads', icon: 'downloads', bn: 'ডাউনলোড', en: 'Downloads' }
 ];
 
+const defaultTranslations = { bn: { ...translations.bn }, en: { ...translations.en } };
+const defaultMenus = {
+  top: topItems.map((item) => ({ ...item })),
+  bottom: bottomItems.map((item) => ({ ...item }))
+};
+
+function applyOverrides() {
+  let text = {}, menus = {};
+  try {
+    text = JSON.parse(localStorage.getItem('aqb-text-overrides') || '{}');
+    menus = JSON.parse(localStorage.getItem('aqb-menu-overrides') || '{}');
+  } catch {}
+  ['bn', 'en'].forEach((lang) => {
+    if (text[lang]) Object.keys(text[lang]).forEach((key) => { translations[lang][key] = text[lang][key]; });
+  });
+  ['top', 'bottom'].forEach((section) => {
+    const source = menus[section] || {};
+    (section === 'top' ? topItems : bottomItems).forEach((item) => {
+      const override = source[item.id];
+      if (override) {
+        if (override.bn) item.bn = override.bn;
+        if (override.en) item.en = override.en;
+      }
+    });
+  });
+}
+applyOverrides();
+
 function applyStaticText() {
   root.lang = language === 'bn' ? 'bn' : 'en';
   document.title = t('documentTitle');
@@ -172,7 +202,7 @@ function showView(view, options = {}) {
     else showView('home');
     return;
   }
-  const views = ['home', 'reading', 'search', 'audio', 'settings', 'bookmark', 'para', 'favorites', 'downloads'];
+  const views = ['home', 'reading', 'search', 'audio', 'settings', 'bookmark', 'para', 'favorites', 'downloads', 'admin'];
   views.forEach((name) => $(`#view-${name}`)?.classList.toggle('hidden', name !== view));
   $$('.menu-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
   $$('.bottom-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
@@ -183,6 +213,7 @@ function showView(view, options = {}) {
   if (view === 'para') renderParaPage();
   if (view === 'favorites') renderFavorites();
   if (view === 'downloads') renderDownloads();
+  if (view === 'admin') renderAdmin();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -467,9 +498,118 @@ function removeBookmarkKey(key) {
   renderBookmarks(); renderFavorites();
 }
 
+function renderAdmin() {
+  const wrap = $('#admin-form');
+  if (!wrap) return;
+  const keys = [...new Set([...Object.keys(translations.bn), ...Object.keys(translations.en)])].sort();
+  const textRows = keys.map((key) => `<div class="admin-row"><div class="admin-key">${esc(key)}</div><input data-admin-key="${esc(key)}" data-lang="bn" value="${esc(translations.bn[key] ?? '')}"><input data-admin-key="${esc(key)}" data-lang="en" value="${esc(translations.en[key] ?? '')}"></div>`).join('');
+  const menuRows = (list, name) => list.map((item) => `<div class="admin-row"><div class="admin-key">${name}:${item.id}</div><input data-admin-menu="${name}:${item.id}" data-lang="bn" value="${esc(item.bn)}"><input data-admin-menu="${name}:${item.id}" data-lang="en" value="${esc(item.en)}"></div>`).join('');
+  wrap.innerHTML = `
+    <h3>${t('appTexts')}</h3>
+    <div class="admin-cols"><span></span><span>বাংলা</span><span>English</span></div>
+    ${textRows}
+    <h3>${t('menuLabels')}</h3>
+    <div class="admin-cols"><span></span><span>বাংলা</span><span>English</span></div>
+    ${menuRows(topItems, 'top')}${menuRows(bottomItems, 'bottom')}
+    <div class="admin-actions">
+      <button type="button" class="primary-button" data-admin-save>${t('saveAdmin')}</button>
+      <button type="button" class="ghost-button" data-admin-reset>${t('resetAdmin')}</button>
+      <button type="button" class="ghost-button" data-admin-export>${t('exportAdmin')}</button>
+      <label class="ghost-button admin-import">${t('importAdmin')}<input type="file" id="admin-import" accept="application/json" hidden></label>
+      <span id="admin-status"></span>
+    </div>`;
+}
+
+function saveAdmin() {
+  const bn = {}, en = {};
+  $$('[data-admin-key]').forEach((el) => {
+    const value = el.value;
+    if (value.trim()) (el.dataset.lang === 'bn' ? bn : en)[el.dataset.adminKey] = value;
+  });
+  const menus = { top: {}, bottom: {} };
+  $$('[data-admin-menu]').forEach((el) => {
+    const [section, id] = el.dataset.adminMenu.split(':');
+    menus[section][id] = menus[section][id] || {};
+    menus[section][id][el.dataset.lang] = el.value;
+  });
+  try {
+    localStorage.setItem('aqb-text-overrides', JSON.stringify({ bn, en }));
+    localStorage.setItem('aqb-menu-overrides', JSON.stringify(menus));
+  } catch {}
+  applyOverrides();
+  applyStaticText();
+  renderNav();
+  const current = $('.menu-item.active')?.dataset.view || 'home';
+  if (current !== 'admin') showView(current); else renderAdmin();
+  $('#admin-status').textContent = t('adminSaved');
+}
+
+function resetAdmin() {
+  try {
+    localStorage.removeItem('aqb-text-overrides');
+    localStorage.removeItem('aqb-menu-overrides');
+  } catch {}
+  translations.bn = { ...defaultTranslations.bn };
+  translations.en = { ...defaultTranslations.en };
+  topItems.forEach((item, index) => { item.bn = defaultMenus.top[index].bn; item.en = defaultMenus.top[index].en; });
+  bottomItems.forEach((item, index) => { item.bn = defaultMenus.bottom[index].bn; item.en = defaultMenus.bottom[index].en; });
+  applyStaticText();
+  renderNav();
+  renderAdmin();
+  $('#admin-status').textContent = t('adminReset');
+}
+
+function exportAdmin() {
+  const payload = {
+    bn: { ...translations.bn },
+    en: { ...translations.en },
+    top: topItems.map((item) => ({ id: item.id, bn: item.bn, en: item.en })),
+    bottom: bottomItems.map((item) => ({ id: item.id, bn: item.bn, en: item.en }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'aqb-texts.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function menuListToObject(list) {
+  const result = {};
+  if (Array.isArray(list)) list.forEach((item) => { result[item.id] = { bn: item.bn, en: item.en }; });
+  else if (list && typeof list === 'object') Object.keys(list).forEach((id) => { result[id] = list[id]; });
+  return result;
+}
+
+function importAdminFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const payload = JSON.parse(reader.result);
+      const bn = {}, en = {};
+      if (payload.bn) Object.keys(payload.bn).forEach((key) => { bn[key] = payload.bn[key]; });
+      if (payload.en) Object.keys(payload.en).forEach((key) => { en[key] = payload.en[key]; });
+      const menus = { top: menuListToObject(payload.top), bottom: menuListToObject(payload.bottom) };
+      localStorage.setItem('aqb-text-overrides', JSON.stringify({ bn, en }));
+      localStorage.setItem('aqb-menu-overrides', JSON.stringify(menus));
+      applyOverrides();
+      applyStaticText();
+      renderNav();
+      renderAdmin();
+      $('#admin-status').textContent = t('adminSaved');
+    } catch {
+      $('#admin-status').textContent = 'Invalid JSON file.';
+    }
+  };
+  reader.readAsText(file);
+}
+
 document.addEventListener('click', (event) => {
   const viewButton = event.target.closest('[data-view]');
   if (viewButton) { showView(viewButton.dataset.view); return; }
+  if (event.target.closest('[data-admin-save]')) { saveAdmin(); return; }
+  if (event.target.closest('[data-admin-reset]')) { resetAdmin(); return; }
+  if (event.target.closest('[data-admin-export]')) { exportAdmin(); return; }
   const favoriteSurah = event.target.closest('[data-favorite-surah]');
   if (favoriteSurah) { event.stopPropagation(); toggleFavoriteSurah(Number(favoriteSurah.dataset.favoriteSurah)); return; }
   const surahButton = event.target.closest('[data-surah]');
@@ -531,6 +671,7 @@ $('#bangla-font-up')?.addEventListener('click', () => { banglaScale = Math.min(1
 $('#bangla-font-down')?.addEventListener('click', () => { banglaScale = Math.max(0.8, +(banglaScale - 0.1).toFixed(2)); try { localStorage.setItem('aqb-bangla-scale', banglaScale); } catch {} applyStaticText(); });
 $('#toggle-pronunciation')?.addEventListener('change', (event) => { showPronunciation = event.target.checked; try { localStorage.setItem('aqb-show-pronunciation', showPronunciation ? '1' : '0'); } catch {} if (currentSurahId) renderReading(currentSurahId, playback.ayahNumber || 1); });
 $('#toggle-translation')?.addEventListener('change', (event) => { showTranslation = event.target.checked; try { localStorage.setItem('aqb-show-translation', showTranslation ? '1' : '0'); } catch {} if (currentSurahId) renderReading(currentSurahId, playback.ayahNumber || 1); });
+$('#admin-import')?.addEventListener('change', (event) => { if (event.target.files?.[0]) importAdminFile(event.target.files[0]); event.target.value = ''; });
 
 renderNav();
 applyStaticText();
