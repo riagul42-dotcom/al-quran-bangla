@@ -21,7 +21,7 @@ const translations = {
     noBookmarks: 'কোনো bookmark নেই।', noFavorites: 'কোনো favorite নেই।', noResults: 'কোনো ফলাফল পাওয়া যায়নি।', favoriteSurahs: 'পছন্দের সূরা', favoriteAyahsList: 'পছন্দের আয়াত', bookmarkedAyahs: 'বুকমার্ক করা আয়াত',
     ayah: 'আয়াত', surah: 'সূরা', paraRange: 'পারা', download: 'Download',
     adminPanel: 'এডমিন প্যানেল', adminTitle: 'এডমিন প্যানেল', adminDesc: 'App-এর সব text, menu label customize করুন। Changes শুধু এই device-এ save হয়।', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save করুন', resetAdmin: 'Default-এ ফিরান', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Save হয়েছে ✓', adminReset: 'Reset হয়েছে',
-    moreOptions: 'আরও অপশন', stopAudio: 'বন্ধ করুন'
+    moreOptions: 'আরও অপশন', stopAudio: 'বন্ধ করুন', listenFull: 'সম্পূর্ণ শোনান (আরবি+বাংলা+তাফসীর)'
   },
   en: {
     documentTitle: 'Al Quran Bangla', appName: 'Al Quran Bangla', homeTitle: 'The Holy Quran', homeSubtitle: '114 Surahs · 30 Paras · 6,236 Ayahs',
@@ -38,7 +38,7 @@ const translations = {
     noBookmarks: 'No bookmarks yet.', noFavorites: 'No favorites yet.', noResults: 'No results found.', favoriteSurahs: 'Favorite surahs', favoriteAyahsList: 'Favorite ayahs', bookmarkedAyahs: 'Bookmarked ayahs',
     ayah: 'Ayah', surah: 'Surah', paraRange: 'Para', download: 'Download',
     adminPanel: 'Admin Panel', adminTitle: 'Admin Panel', adminDesc: 'Customize all app texts and menu labels. Changes are saved on this device only.', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save', resetAdmin: 'Reset to default', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Saved ✓', adminReset: 'Reset done',
-    moreOptions: 'More options', stopAudio: 'Stop'
+    moreOptions: 'More options', stopAudio: 'Stop', listenFull: 'Listen all (Arabic+Bangla+Tafsir)'
   }
 };
 
@@ -288,6 +288,7 @@ function ayahCardHtml(surahId, ayahNumber) {
       <details class="ayah-menu"><summary class="ayah-menu-btn" aria-label="${t('moreOptions')}">⋯</summary>
         <div class="ayah-menu-list">
           <button type="button" data-play-ayah="${surahId}:${ayahNumber}">${t('playAyah')}</button>
+          <button type="button" data-play-ayah-full="${surahId}:${ayahNumber}">${t('listenFull')}</button>
           <button type="button" data-play-bangla-surah="${surahId}">${t('playBanglaAudio')}</button>
           <button type="button" data-bookmark-ayah="${key}" class="${bookmarks.has(key) ? 'active' : ''}">${t('bookmarkAyah')}</button>
           <button type="button" data-favorite-ayah="${key}" class="${favoriteAyahs.has(key) ? 'active' : ''}">${t('favoriteAyah')}</button>
@@ -363,9 +364,42 @@ function updateAudioStatus() {
 function showPlayerBar() { $('#audio-player-bar')?.removeAttribute('hidden'); }
 function hidePlayerBar() { $('#audio-player-bar')?.setAttribute('hidden', ''); }
 
+function speakText(text, lang) {
+  return new Promise((resolve) => {
+    if (!text || !('speechSynthesis' in window)) { resolve(); return; }
+    const utter = new SpeechSynthesisUtterance(String(text));
+    utter.lang = lang || 'bn-BD';
+    utter.rate = 0.92;
+    utter.onend = resolve;
+    utter.onerror = resolve;
+    speechSynthesis.speak(utter);
+  });
+}
+
+function playAyahFull(surahId, ayahNumber) {
+  const ayah = getAyah(surahId, ayahNumber);
+  playback = { mode: 'ayah', surahId, ayahNumber, repeat: 'off' };
+  banglaAudio.pause();
+  speechSynthesis.cancel();
+  audio.src = ayahUrl(surahId, ayahNumber);
+  highlightAyah(surahId, ayahNumber);
+  lastRead = { surahId, ayahNumber, timestamp: Date.now() };
+  save('aqb-last-read', lastRead);
+  updatePlayerBar();
+  showPlayerBar();
+  updateAudioStatus();
+  audio.addEventListener('ended', async () => {
+    await speakText(ayah.banglaTranslation, 'bn-BD');
+    await speakText(ayah.tafsir, 'bn-BD');
+    updateAudioStatus();
+  }, { once: true });
+  audio.play().catch(() => {});
+}
+
 function playAyah(surahId, ayahNumber, mode = 'ayah') {
   playback = { mode, surahId, ayahNumber, repeat: playback.repeat };
   banglaAudio.pause();
+  speechSynthesis.cancel();
   audio.src = ayahUrl(surahId, ayahNumber);
   highlightAyah(surahId, ayahNumber);
   if (mode === 'ayah') {
@@ -397,6 +431,7 @@ function playBanglaSurah(surahId) {
 function stopAudio() {
   audio.pause();
   banglaAudio.pause();
+  speechSynthesis.cancel();
   clearPlayingAyah();
   playback = { mode: 'ayah', surahId: null, ayahNumber: null, repeat: 'off' };
   audio.removeAttribute('src');
@@ -650,6 +685,8 @@ document.addEventListener('click', (event) => {
   if (paraButton) { currentParaId = Number(paraButton.dataset.para); showView('para'); return; }
   const openAyah = event.target.closest('[data-open-ayah]');
   if (openAyah) { const [surahId, ayahNumber] = openAyah.dataset.openAyah.split(':').map(Number); openSurah(surahId, ayahNumber); return; }
+  const playAyahFullButton = event.target.closest('[data-play-ayah-full]');
+  if (playAyahFullButton) { const [surahId, ayahNumber] = playAyahFullButton.dataset.playAyahFull.split(':').map(Number); playAyahFull(surahId, ayahNumber); return; }
   const playAyahButton = event.target.closest('[data-play-ayah]');
   if (playAyahButton) { const [surahId, ayahNumber] = playAyahButton.dataset.playAyah.split(':').map(Number); playAyah(surahId, ayahNumber, 'ayah'); return; }
   const playSurahButton = event.target.closest('[data-play-surah]');
