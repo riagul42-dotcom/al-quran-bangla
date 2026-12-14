@@ -20,7 +20,8 @@ const translations = {
     lastReadBadge: 'শেষ পড়া', favoriteSurah: 'পছন্দের সূরা', bookmarkAyah: 'বুকমার্ক', favoriteAyah: 'পছন্দের আয়াত', open: 'খুলুন', remove: 'মুছুন',
     noBookmarks: 'কোনো bookmark নেই।', noFavorites: 'কোনো favorite নেই।', noResults: 'কোনো ফলাফল পাওয়া যায়নি।', favoriteSurahs: 'পছন্দের সূরা', favoriteAyahsList: 'পছন্দের আয়াত', bookmarkedAyahs: 'বুকমার্ক করা আয়াত',
     ayah: 'আয়াত', surah: 'সূরা', paraRange: 'পারা', download: 'Download',
-    adminPanel: 'এডমিন প্যানেল', adminTitle: 'এডমিন প্যানেল', adminDesc: 'App-এর সব text, menu label customize করুন। Changes শুধু এই device-এ save হয়।', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save করুন', resetAdmin: 'Default-এ ফিরান', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Save হয়েছে ✓', adminReset: 'Reset হয়েছে'
+    adminPanel: 'এডমিন প্যানেল', adminTitle: 'এডমিন প্যানেল', adminDesc: 'App-এর সব text, menu label customize করুন। Changes শুধু এই device-এ save হয়।', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save করুন', resetAdmin: 'Default-এ ফিরান', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Save হয়েছে ✓', adminReset: 'Reset হয়েছে',
+    moreOptions: 'আরও অপশন', stopAudio: 'বন্ধ করুন'
   },
   en: {
     documentTitle: 'Al Quran Bangla', appName: 'Al Quran Bangla', homeTitle: 'The Holy Quran', homeSubtitle: '114 Surahs · 30 Paras · 6,236 Ayahs',
@@ -36,7 +37,8 @@ const translations = {
     lastReadBadge: 'Last read', favoriteSurah: 'Favorite surah', bookmarkAyah: 'Bookmark', favoriteAyah: 'Favorite ayah', open: 'Open', remove: 'Remove',
     noBookmarks: 'No bookmarks yet.', noFavorites: 'No favorites yet.', noResults: 'No results found.', favoriteSurahs: 'Favorite surahs', favoriteAyahsList: 'Favorite ayahs', bookmarkedAyahs: 'Bookmarked ayahs',
     ayah: 'Ayah', surah: 'Surah', paraRange: 'Para', download: 'Download',
-    adminPanel: 'Admin Panel', adminTitle: 'Admin Panel', adminDesc: 'Customize all app texts and menu labels. Changes are saved on this device only.', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save', resetAdmin: 'Reset to default', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Saved ✓', adminReset: 'Reset done'
+    adminPanel: 'Admin Panel', adminTitle: 'Admin Panel', adminDesc: 'Customize all app texts and menu labels. Changes are saved on this device only.', appTexts: 'App Texts', menuLabels: 'Menu Labels', saveAdmin: 'Save', resetAdmin: 'Reset to default', exportAdmin: 'Export JSON', importAdmin: 'Import JSON', adminSaved: 'Saved ✓', adminReset: 'Reset done',
+    moreOptions: 'More options', stopAudio: 'Stop'
   }
 };
 
@@ -256,12 +258,18 @@ function renderParaContent(para) {
   const ayahs = data.ayahs.filter((ayah) => para.surahIds.includes(ayah.surahId) && (ayah.surahId > para.startSurahId || (ayah.surahId === para.startSurahId && ayah.ayahNumber >= para.startAyah)) && (ayah.surahId < para.endSurahId || (ayah.surahId === para.endSurahId && ayah.ayahNumber <= para.endAyah)));
   const bySurah = new Map();
   ayahs.forEach((ayah) => { if (!bySurah.has(ayah.surahId)) bySurah.set(ayah.surahId, []); bySurah.get(ayah.surahId).push(ayah); });
-  return para.surahIds.map((surahId) => {
+  const firstPage = pageFor(para.startSurahId, para.startAyah) || '-';
+  const lastAyah = ayahs[ayahs.length - 1];
+  const lastPage = lastAyah ? (pageFor(lastAyah.surahId, lastAyah.ayahNumber) || '-') : '-';
+  const surahNames = para.surahIds.map((id) => surahName(getSurah(id)) || String(id)).join(' · ');
+  const banner = `<div class="surah-banner para-banner"><span class="banner-arabic" dir="rtl">سورة البقرة</span><div class="banner-title">${t('paraTitle')} · ${num(para.id)}</div><div class="banner-sub">${num(ayahs.length)} ${t('ayahs')} · ${t('pageLabel')} ${num(firstPage)}–${num(lastPage)} · ${esc(surahNames)}</div></div>`;
+  const sections = para.surahIds.map((surahId) => {
     const list = bySurah.get(surahId);
     if (!list?.length) return '';
     const surah = getSurah(surahId);
-    return `<section class="para-surah"><h3><span dir="rtl">${esc(surah.arabicName)}</span> · ${esc(surahName(surah))} <small>${num(list.length)} ${t('ayahs')}</small></h3>${list.map((ayah) => `<div class="para-ayah"><div class="ayah-number">${num(ayah.ayahNumber)}</div><p class="arabic" lang="ar" dir="rtl">${esc(ayah.arabic)} <span class="ayah-end">${num(ayah.ayahNumber)}</span></p></div>`).join('')}</section>`;
+    return `<section class="para-surah"><h3 class="para-surah-title"><span dir="rtl">${esc(surah.arabicName)}</span> · ${esc(surahName(surah))} <small>${num(list.length)} ${t('ayahs')}</small></h3>${list.map((ayah) => ayahCardHtml(surahId, ayah.ayahNumber)).join('')}</section>`;
   }).join('');
+  return banner + sections;
 }
 
 function openSurah(surahId, ayahNumber = 1) {
@@ -272,36 +280,44 @@ function openSurah(surahId, ayahNumber = 1) {
   showView('reading');
 }
 
+function ayahCardHtml(surahId, ayahNumber) {
+  const key = ayahKey(surahId, ayahNumber);
+  const ayah = getAyah(surahId, ayahNumber);
+  return `<article class="ayah-card" id="ayah-${surahId}-${ayahNumber}">
+    <div class="ayah-top">
+      <details class="ayah-menu"><summary class="ayah-menu-btn" aria-label="${t('moreOptions')}">⋯</summary>
+        <div class="ayah-menu-list">
+          <button type="button" data-play-ayah="${surahId}:${ayahNumber}">${t('playAyah')}</button>
+          <button type="button" data-play-bangla-surah="${surahId}">${t('playBanglaAudio')}</button>
+          <button type="button" data-bookmark-ayah="${key}" class="${bookmarks.has(key) ? 'active' : ''}">${t('bookmarkAyah')}</button>
+          <button type="button" data-favorite-ayah="${key}" class="${favoriteAyahs.has(key) ? 'active' : ''}">${t('favoriteAyah')}</button>
+        </div>
+      </details>
+      <strong class="ayah-number-right">${num(ayahNumber)}</strong>
+    </div>
+    <p class="arabic ayah-arabic" lang="ar" dir="rtl">${esc(ayah.arabic)}</p>
+    <span class="ayah-end">${num(ayahNumber)}</span>
+    <figure class="bangla-pronunciation"><img src="${banglaPronunciationUrl(surahId, ayahNumber)}" alt="${t('pronunciationAlt')} ${surahId}:${ayahNumber}" loading="lazy"></figure>
+    <span class="translator-badge">${t('translatorBadge')}</span>
+    <p class="bangla-under-arabic" lang="bn">${esc(ayah.banglaTranslation)}</p>
+    <details class="details"><summary>${t('englishTranslation')}</summary><p lang="en">${esc(ayah.englishTranslation)}</p></details>
+    <details class="details tafsir"><summary>${t('tafsirFootnote')}</summary><div>${esc(ayah.tafsir) || t('noFootnote')}</div></details>
+  </article>`;
+}
+
 function renderReading(surahId, focusAyah = 1) {
+  currentSurahId = surahId;
+  currentParaId = juzFor(surahId, focusAyah);
   const surah = getSurah(surahId);
   const ayahs = data.ayahs.filter((ayah) => ayah.surahId === surahId);
-  $('#reading-title').innerHTML = `<strong>${esc(surahName(surah))}</strong> · <span dir="rtl">${esc(surah.arabicName)}</span><br><small>${esc(surah.englishName)} · ${num(surah.ayahCount)} ${t('ayahs')} · ${revelationLabel(surah.revelation)}</small>`;
-  $('#reading-actions').innerHTML = `
-    <button type="button" data-play-surah="${surahId}">${t('playSurah')}</button>
-    <button type="button" data-play-bangla-surah="${surahId}">${t('playBanglaAudio')}</button>
-    <button type="button" data-audio-action="previous">${t('previous')}</button>
-    <button type="button" data-audio-action="pause">${t('pause')}</button>
-    <button type="button" data-audio-action="next">${t('next')}</button>
-    <button type="button" data-repeat="ayah" class="${playback.repeat === 'ayah' ? 'active' : ''}">${t('repeatAyah')}</button>
-    <button type="button" data-repeat="surah" class="${playback.repeat === 'surah' ? 'active' : ''}">${t('repeatSurah')}</button>`;
-  $('#ayah-list').innerHTML = ayahs.map((ayah) => {
-    const key = ayahKey(surahId, ayah.ayahNumber);
-    return `<article class="ayah-card" id="ayah-${surahId}-${ayah.ayahNumber}">
-      <div class="ayah-number">${num(ayah.ayahNumber)}</div>
-      <div class="ayah-content">
-        <p class="arabic" lang="ar" dir="rtl">${esc(ayah.arabic)} <span class="ayah-end">${num(ayah.ayahNumber)}</span></p>
-        <figure class="bangla-pronunciation"><img src="${banglaPronunciationUrl(surahId, ayah.ayahNumber)}" alt="${t('pronunciationAlt')} ${surahId}:${ayah.ayahNumber}" loading="lazy"></figure>
-        <p class="bangla-under-arabic" lang="bn">${esc(ayah.banglaTranslation)}</p>
-        <details class="details"><summary>${t('englishTranslation')}</summary><p lang="en">${esc(ayah.englishTranslation)}</p></details>
-        <details class="details tafsir"><summary>${t('tafsirFootnote')}</summary><div>${esc(ayah.tafsir) || t('noFootnote')}</div></details>
-        <div class="ayah-tools">
-          <button type="button" data-play-ayah="${surahId}:${ayah.ayahNumber}">${t('playAyah')}</button>
-          <button type="button" class="bookmark ${bookmarks.has(key) ? 'active' : ''}" data-bookmark-ayah="${key}">${t('bookmarkAyah')}</button>
-          <button type="button" class="favorite ${favoriteAyahs.has(key) ? 'active' : ''}" data-favorite-ayah="${key}">${t('favoriteAyah')}</button>
-        </div>
-      </div>
-    </article>`;
-  }).join('');
+  const page = pageFor(surahId, focusAyah) || '-';
+  const juz = juzFor(surahId, focusAyah) || '-';
+  $('#reading-title').innerHTML = `<strong>${esc(surahName(surah))}</strong> · <span dir="rtl">${esc(surah.arabicName)}</span>`;
+  $('#reading-subtitle').textContent = `${t('surahLabel')} ${num(surahId)} · ${t('paraLabel')} ${num(juz)} · ${t('pageLabel')} ${num(page)}`;
+  const banner = $('#surah-banner');
+  if (banner) banner.innerHTML = `<span class="banner-arabic" dir="rtl">${esc(surah.arabicName)}</span><div class="banner-title">${esc(surahName(surah))}</div><div class="banner-sub">${esc(surah.englishName)} · ${revelationLabel(surah.revelation)} · ${num(surah.ayahCount)} ${t('ayahs')} · ${t('paraLabel')} ${num(juz)} · ${t('pageLabel')} ${num(page)}</div>`;
+  $('#ayah-list').innerHTML = ayahs.map((ayah) => ayahCardHtml(surahId, ayah.ayahNumber)).join('');
+  updatePlayerBar();
   if (focusAyah > 1) setTimeout(() => $('#ayah-' + surahId + '-' + focusAyah)?.scrollIntoView({ block: 'center' }), 80);
 }
 

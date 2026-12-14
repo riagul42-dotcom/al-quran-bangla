@@ -160,7 +160,7 @@ button, input, select { font:inherit; color:inherit; }
 .audio-status-bar small { opacity:.7; }
 .ayah-list { display:grid; gap:14px; }
 .ayah-card {
-  display:grid; grid-template-columns:46px 1fr; gap:12px;
+  display:block;
   border:1px solid var(--line); border-radius:16px; padding:14px; background:var(--paper);
 }
 .ayah-card.playing-ayah { border-color:var(--gold); box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent); }

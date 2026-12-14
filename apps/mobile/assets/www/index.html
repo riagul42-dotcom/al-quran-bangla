@@ -31,14 +31,24 @@
     </section>
 
     <section class="view hidden" id="view-reading">
-      <div class="reading-shell">
-        <div class="reading-top">
-          <button type="button" class="back-button" data-view="home">← <span data-i18n="back">ফিরে যান</span></button>
-          <div class="reading-title" id="reading-title"></div>
-          <div class="reading-actions" id="reading-actions"></div>
-        </div>
-        <div class="audio-status-bar"><span id="audio-status"></span><small data-i18n="audioSource">Islamic Network CDN · Alafasy 128kbps</small></div>
+      <div class="reader-page">
+        <header class="reader-header">
+          <button type="button" class="reader-back" data-view="home" aria-label="ফিরে যান">←</button>
+          <div class="reader-heading">
+            <h1 id="reading-title"></h1>
+            <p id="reading-subtitle"></p>
+          </div>
+          <button type="button" class="reader-settings" data-view="settings" aria-label="সেটিংস">⚙</button>
+        </header>
+        <div class="surah-banner" id="surah-banner"></div>
         <div class="ayah-list" id="ayah-list"></div>
+      </div>
+      <div class="audio-player-bar" id="audio-player-bar">
+        <button type="button" data-audio-action="previous" aria-label="আগের আয়াত">⏮</button>
+        <button type="button" data-audio-action="pause" id="player-toggle" aria-label="প্লে/পজ">▶</button>
+        <button type="button" data-audio-action="stop" aria-label="বন্ধ">⏹</button>
+        <button type="button" data-audio-action="next" aria-label="পরের আয়াত">⏭</button>
+        <span class="player-counter" id="player-counter"></span>
       </div>
     </section>
 
@@ -96,6 +106,7 @@
     <nav class="bottom-nav" id="bottom-nav"></nav>
   </main>
   <script src="quran-data.js"></script>
+  <script src="pages.js"></script>
   <script src="app.js" type="module"></script>
 </body>
 </html>
