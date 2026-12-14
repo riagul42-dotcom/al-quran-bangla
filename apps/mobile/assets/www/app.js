@@ -389,7 +389,6 @@ function playAyahFull(surahId, ayahNumber) {
   showPlayerBar();
   updateAudioStatus();
   audio.addEventListener('ended', async () => {
-    await speakText(ayah.banglaTranslation, 'bn-BD');
     await speakText(ayah.tafsir, 'bn-BD');
     updateAudioStatus();
   }, { once: true });
@@ -466,7 +465,10 @@ audio.addEventListener('ended', () => {
     if (playback.repeat === 'surah') { playAyah(playback.surahId, 1, 'surah'); return; }
     audioState = 'paused'; updateAudioStatus(); return;
   }
-  audioState = 'paused'; updateAudioStatus();
+  audioState = 'paused';
+  updateAudioStatus();
+  const ayah = playback.surahId && playback.ayahNumber ? getAyah(playback.surahId, playback.ayahNumber) : null;
+  if (ayah) speakText(ayah.banglaTranslation, 'bn-BD').then(updateAudioStatus);
 });
 audio.addEventListener('play', () => { audioState = 'playing'; updateAudioStatus(); updatePlayerBar(); });
 audio.addEventListener('pause', () => { audioState = 'paused'; updateAudioStatus(); updatePlayerBar(); });
