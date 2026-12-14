@@ -231,6 +231,12 @@ button, input, select { font:inherit; color:inherit; }
 .audio-player-bar button { border:0; background:var(--gold); color:#181207; width:42px; height:42px; border-radius:12px; font-size:1rem; cursor:pointer; }
 .audio-player-bar button.active { background:var(--green); color:#fff; }
 .player-counter { margin-left:auto; font-weight:800; color:var(--muted); font-size:.85rem; }
+.audio-player-bar[hidden] { display:none; }
+.player-status { font-size:.78rem; color:var(--muted); }
+.player-status.error { color:var(--danger); font-weight:700; }
+.banner-actions { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+.banner-actions button { border:0; border-radius:999px; padding:8px 16px; background:rgba(255,255,255,.18); color:#fff; font-weight:800; font-size:.85rem; cursor:pointer; backdrop-filter:blur(4px); }
+.banner-actions button:hover { background:rgba(255,255,255,.3); }
 .font-controls { display:flex; gap:6px; }
 .setting-row input[type='checkbox'] { width:20px; height:20px; }
 

@@ -43,11 +43,12 @@
         <div class="surah-banner" id="surah-banner"></div>
         <div class="ayah-list" id="ayah-list"></div>
       </div>
-      <div class="audio-player-bar" id="audio-player-bar">
+      <div class="audio-player-bar" id="audio-player-bar" hidden>
         <button type="button" data-audio-action="previous" aria-label="আগের আয়াত">⏮</button>
         <button type="button" data-audio-action="pause" id="player-toggle" aria-label="প্লে/পজ">▶</button>
         <button type="button" data-audio-action="stop" aria-label="বন্ধ">⏹</button>
         <button type="button" data-audio-action="next" aria-label="পরের আয়াত">⏭</button>
+        <span class="player-status" id="player-status"></span>
         <span class="player-counter" id="player-counter"></span>
       </div>
     </section>

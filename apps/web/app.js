@@ -315,7 +315,7 @@ function renderReading(surahId, focusAyah = 1) {
   $('#reading-title').innerHTML = `<strong>${esc(surahName(surah))}</strong> · <span dir="rtl">${esc(surah.arabicName)}</span>`;
   $('#reading-subtitle').textContent = `${t('surahLabel')} ${num(surahId)} · ${t('paraLabel')} ${num(juz)} · ${t('pageLabel')} ${num(page)}`;
   const banner = $('#surah-banner');
-  if (banner) banner.innerHTML = `<span class="banner-arabic" dir="rtl">${esc(surah.arabicName)}</span><div class="banner-title">${esc(surahName(surah))}</div><div class="banner-sub">${esc(surah.englishName)} · ${revelationLabel(surah.revelation)} · ${num(surah.ayahCount)} ${t('ayahs')} · ${t('paraLabel')} ${num(juz)} · ${t('pageLabel')} ${num(page)}</div>`;
+  if (banner) banner.innerHTML = `<span class="banner-arabic" dir="rtl">${esc(surah.arabicName)}</span><div class="banner-title">${esc(surahName(surah))}</div><div class="banner-sub">${esc(surah.englishName)} · ${revelationLabel(surah.revelation)} · ${num(surah.ayahCount)} ${t('ayahs')} · ${t('paraLabel')} ${num(juz)} · ${t('pageLabel')} ${num(page)}</div><div class="banner-actions"><button type="button" data-play-surah="${surahId}">▶ ${t('playSurah')}</button><button type="button" data-play-bangla-surah="${surahId}">${t('playBanglaAudio')}</button></div>`;
   $('#ayah-list').innerHTML = ayahs.map((ayah) => ayahCardHtml(surahId, ayah.ayahNumber)).join('');
   updatePlayerBar();
   if (focusAyah > 1) setTimeout(() => $('#ayah-' + surahId + '-' + focusAyah)?.scrollIntoView({ block: 'center' }), 80);
@@ -333,7 +333,7 @@ function updatePlayerBar() {
   const total = surah?.ayahCount || 0;
   counter.textContent = playback.surahId ? `${num(playback.ayahNumber || 1)} / ${num(total)}` : (total ? `1 / ${num(total)}` : '');
   const toggle = $('#player-toggle');
-  if (toggle) toggle.textContent = audio.paused ? '▶' : '⏸';
+  if (toggle) toggle.textContent = (!audio.paused || (banglaAudio.src && !banglaAudio.paused)) ? '⏸' : '▶';
 }
 
 function highlightAyah(surahId, ayahNumber) {
@@ -349,12 +349,19 @@ function highlightAyah(surahId, ayahNumber) {
 
 function updateAudioStatus() {
   const status = $('#audio-status');
-  if (!status) return;
-  if (audioState === 'error') status.textContent = t('audioError');
-  else if (!audio.src) status.textContent = t('audioReady');
-  else if (audio.paused) status.textContent = t('paused');
-  else status.textContent = t('playing');
+  const barStatus = $('#player-status');
+  let text = '';
+  let isError = false;
+  if (audioState === 'error' || banglaAudio.error) { text = t('audioError'); isError = true; }
+  else if (!audio.src && !banglaAudio.src) text = '';
+  else if ((banglaAudio.src && !banglaAudio.paused) || (!banglaAudio.src && !audio.paused)) text = t('playing');
+  else text = t('paused');
+  if (status) status.textContent = text || t('audioReady');
+  if (barStatus) { barStatus.textContent = text; barStatus.classList.toggle('error', isError); }
 }
+
+function showPlayerBar() { $('#audio-player-bar')?.removeAttribute('hidden'); }
+function hidePlayerBar() { $('#audio-player-bar')?.setAttribute('hidden', ''); }
 
 function playAyah(surahId, ayahNumber, mode = 'ayah') {
   playback = { mode, surahId, ayahNumber, repeat: playback.repeat };
@@ -366,6 +373,8 @@ function playAyah(surahId, ayahNumber, mode = 'ayah') {
     save('aqb-last-read', lastRead);
   }
   updatePlayerBar();
+  showPlayerBar();
+  updateAudioStatus();
   audio.play().catch(() => {});
 }
 
@@ -381,6 +390,8 @@ function playBanglaSurah(surahId) {
   audio.pause();
   banglaAudio.src = url;
   banglaAudio.play().catch(() => {});
+  showPlayerBar();
+  updateAudioStatus();
 }
 
 function stopAudio() {
@@ -392,6 +403,7 @@ function stopAudio() {
   audioState = 'ready';
   updateAudioStatus();
   updatePlayerBar();
+  hidePlayerBar();
 }
 
 function nextAyah() {
@@ -424,6 +436,10 @@ audio.addEventListener('ended', () => {
 audio.addEventListener('play', () => { audioState = 'playing'; updateAudioStatus(); updatePlayerBar(); });
 audio.addEventListener('pause', () => { audioState = 'paused'; updateAudioStatus(); updatePlayerBar(); });
 audio.addEventListener('error', () => { audioState = 'error'; updateAudioStatus(); updatePlayerBar(); });
+banglaAudio.addEventListener('play', updateAudioStatus);
+banglaAudio.addEventListener('pause', updateAudioStatus);
+banglaAudio.addEventListener('ended', updateAudioStatus);
+banglaAudio.addEventListener('error', updateAudioStatus);
 
 function renderAudioPage() {
   const activeSurahId = playback.surahId || currentSurahId;
@@ -644,7 +660,11 @@ document.addEventListener('click', (event) => {
   if (actionButton) {
     const action = actionButton.dataset.audioAction;
     if (action === 'stop') { stopAudio(); return; }
-    if (action === 'pause') audio.paused ? audio.play().catch(() => {}) : audio.pause();
+    if (action === 'pause') {
+      const target = (banglaAudio.src && !banglaAudio.paused) ? banglaAudio : audio;
+      target.paused ? target.play().catch(() => {}) : target.pause();
+      updateAudioStatus(); updatePlayerBar();
+    }
     if (action === 'next') nextAyah();
     if (action === 'previous') previousAyah();
     return;
